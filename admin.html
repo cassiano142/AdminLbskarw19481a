@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#150a2c;color:#fff;font-family:sans-se
 <body>
 <div id="lk">
 <h1>🛠 Lagarto Battle ADM</h1>
-<div style="font-size:14px;opacity:.8">Versão de teste: 🪙 e 💎 infinitos, com save separado do jogo normal.</div>
+<div style="font-size:14px;opacity:.8">Versão de teste com console de comandos e save separado do jogo normal.</div>
 <input id="cd" type="password" placeholder="Código de admin" autocomplete="off">
 <button id="go">Entrar</button>
 <div id="er"></div>
@@ -30,20 +30,76 @@ html,body{margin:0;height:100%;background:#150a2c;color:#fff;font-family:sans-se
 <script>
 const ch53=(t,sd=0)=>{let a=0xdeadbeef^sd,b=0x41c6ce57^sd;for(let i=0,c;i<t.length;i++){c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)},ADMH=3852601671801430;
 
+// Endereço do jogo normal (o admin pode ficar em outro repositório ou site)
+const GAME='https://cassiano142.github.io/Lagarto-Battle/';
+
 // Save separado: o jogo usa localStorage com prefixo "adm_", sem misturar com o jogo normal
 const LSJ="<script>const __LS={getItem:k=>localStorage.getItem('adm_'+k),setItem:(k,v)=>localStorage.setItem('adm_'+k,v)};<\/script>";
 
-// Botão 🛠 flutuante com as opções de admin
-const PNJ="<script>(function(){try{stat()}catch(e){}"+
-"const b=document.createElement('button');b.textContent='🛠';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;width:38px;height:38px;border-radius:50%;opacity:.6;border:2px solid #1a1030;background:#ffd84a;font-size:17px;padding:0';"+
-"const p=document.createElement('div');p.style.cssText='position:fixed;left:6px;bottom:50px;z-index:99999;display:none;background:#150a2cf2;border:2px solid #ffd84a;border-radius:12px;padding:8px;color:#fff;font:14px sans-serif';"+
-"const mkb=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.style.cssText='display:block;width:100%;margin:4px 0;padding:8px 12px;border-radius:8px;border:2px solid #1a1030;background:#fff;color:#1a1030;font:700 14px sans-serif';x.onclick=fn;return x};"+
-"p.append(mkb('👑 Ligar/desligar VIP',()=>{ST.vip=VIP()?0:Date.now()+3650*864e5;sv();stat();showName();mkW();p.style.display='none'}),"+
-"mkb('🗑 Zerar progresso ADM',()=>{if(confirm('Apagar todo o progresso da versão ADM?')){localStorage.removeItem('adm_lb');localStorage.removeItem('adm_lbn');location.reload()}}));"+
-"b.onclick=()=>{p.style.display=p.style.display=='none'?'block':'none'};document.body.append(b,p)})();<\/script>";
+// Console de comandos: esta função é injetada dentro do jogo e roda no mesmo escopo dele
+function adminPanel(){
+  try{stat()}catch(e){}
+  const D=document,mk=(t,css)=>{const e=D.createElement(t);e.style.cssText=css||'';return e};
+  const HELP=[
+    '💰 DINHEIRO',
+    '/coins*5000  define suas moedas',
+    '/diamond*800  define seus diamantes',
+    '/infinito  liga/desliga saldo infinito',
+    '👑 ASSINATURAS',
+    '/vip  liga/desliga o VIP',
+    '/vip*30  VIP por 30 dias (0 remove)',
+    '/premium  liga/desliga o Passe Premium',
+    '🎁 ITENS',
+    '/pacote  libera e veste o Pacote de Natal (/pacote*0 remove)',
+    '/unlockall  libera roupas, armas e skins',
+    '/lockall  tira tudo o que foi comprado',
+    '/legend  libera itens do rank Legend (/legend*0 remove)',
+    '📈 PROGRESSO',
+    '/rp*500  define pontos de rank',
+    '/nivel*25  define nível do Passe (0 a 50)',
+    '/reset  zera o progresso do admin',
+    '/help  mostra esta lista'
+  ].join('\n');
+  const num=v=>{const n=Math.floor(+String(v).replace(',','.'));return isFinite(n)?n:NaN};
+  const refresh=()=>{try{sv();stat();showName();mkW();dress(P.g,EQ());const d=$('sp').style.display;if(d=='grid'||d=='flex')uR()}catch(e){}};
+  const run=raw=>{
+    let t=raw.trim();if(!t)return null;if(t[0]!='/')t='/'+t;
+    const m=t.slice(1).split(/[*\s]+/),c=m[0].toLowerCase(),a=m[1],n=num(a);
+    switch(c){
+      case 'help':case 'ajuda':return HELP;
+      case 'coins':case 'moedas':if(!(n>=0))return 'Use: /coins*VALOR (ex.: /coins*5000)';ST.inf=0;ST.c=n;refresh();return '🪙 Moedas definidas: '+n;
+      case 'diamond':case 'diamante':case 'diamantes':case 'cristais':if(!(n>=0))return 'Use: /diamond*VALOR (ex.: /diamond*800)';ST.inf=0;ST.cr=n;refresh();return '💎 Diamantes definidos: '+n;
+      case 'infinito':case 'inf':ST.inf=ST.inf?0:1;refresh();return ST.inf?'♾ Saldo infinito LIGADO (🪙 e 💎 voltam a 999999 a cada compra)':'♾ Saldo infinito DESLIGADO (use /coins e /diamond)';
+      case 'vip':if(a===undefined){ST.vip=VIP()?0:Date.now()+3650*864e5;refresh();return VIP()?'👑 VIP ATIVADO':'👑 VIP DESATIVADO'}
+        if(!(n>=0))return 'Use: /vip ou /vip*DIAS';ST.vip=n?Date.now()+n*864e5:0;refresh();return n?'👑 VIP ativo por '+n+' dia(s)':'👑 VIP DESATIVADO';
+      case 'premium':bpSn();ST.pp=ST.pp?0:1;refresh();return ST.pp?'⭐ Passe Premium ATIVADO':'⭐ Passe Premium DESATIVADO';
+      case 'pacote':if(a==='0'){for(const k in PKE){delete ST.own[PKE[k]];if(ST.eq[k]==PKE[k])delete ST.eq[k]}refresh();return '🎁 Pacote de Natal removido'}
+        for(const k in PKE)ST.own[PKE[k]]=1;Object.assign(ST.eq,PKE);refresh();return '🎁 Pacote de Natal liberado e equipado';
+      case 'unlockall':IT.concat(WP,WS).forEach(x=>{if(!x.lg)ST.own[x.id]=1});refresh();return '🔓 Tudo liberado (roupas, armas e skins)';
+      case 'lockall':ST.own={};ST.eq={};ST.ws={};ST.ld=null;ST.lg=0;refresh();return '🔒 Compras removidas (ficam só os itens grátis)';
+      case 'legend':ST.lg=a==='0'?0:1;refresh();return ST.lg?'👑 Itens Legend LIBERADOS':'👑 Itens Legend removidos';
+      case 'rp':if(!(n>=0))return 'Use: /rp*VALOR (ex.: /rp*500)';ST.rp=n;refresh();return '🏆 Rank definido: '+n+' RP';
+      case 'nivel':case 'level':if(!(n>=0))return 'Use: /nivel*NUMERO (0 a '+BPL+')';bpSn();ST.xp=Math.min(BPL,n)*BPX;refresh();return '🎟 Nível do Passe: '+Math.min(BPL,n);
+      case 'reset':if(confirm('Apagar TODO o progresso da versão ADM?')){ST=Object.assign({w:0,k:0},{c:200,own:{},eq:{},ld:null,ws:{},rp:0,cr:0,rc:{},fm:{}});sv();try{localStorage.removeItem('adm_lbn')}catch(e){}location.reload();return 'Reiniciando...'}return 'Reset cancelado.';
+      default:return 'Comando não reconhecido: /'+c+'\nDigite /help para ver a lista.';
+    }
+  };
+  const stopEv=e=>e.stopPropagation();
+  const b=mk('button','position:fixed;left:6px;bottom:6px;z-index:99999;width:38px;height:38px;border-radius:50%;opacity:.65;border:2px solid #1a1030;background:#ffd84a;font-size:17px;padding:0');b.textContent='🛠';
+  const p=mk('div','position:fixed;left:6px;bottom:50px;z-index:99999;display:none;width:min(380px,72vw);background:#150a2cf5;border:2px solid #ffd84a;border-radius:12px;padding:8px;color:#fff;font:13px sans-serif;box-sizing:border-box');
+  const lg=mk('div','max-height:36vh;overflow:auto;white-space:pre-wrap;margin-bottom:6px;font-size:12px;line-height:1.4');lg.textContent='Digite /help para ver os comandos.';
+  const row=mk('div','display:flex;gap:6px');
+  const ip=mk('input','flex:1;min-width:0;padding:8px;border-radius:8px;border:2px solid #1a1030;font-size:14px');ip.placeholder='/vip   /coins*5000';ip.setAttribute('autocomplete','off');ip.setAttribute('autocapitalize','none');ip.setAttribute('autocorrect','off');ip.spellcheck=false;
+  const ex=mk('button','padding:8px 12px;border-radius:8px;border:2px solid #1a1030;background:linear-gradient(#ffe45c,#ffb800);color:#1a1030;font:700 13px sans-serif');ex.textContent='Executar';
+  const go=()=>{const r=ip.value;ip.value='';let o;try{o=run(r)}catch(e){o='Erro: '+e.message}if(o!==null)lg.textContent='> '+r.trim()+'\n'+o};
+  ex.onclick=go;ip.onkeydown=e=>{if(e.key=='Enter')go()};
+  row.append(ip,ex);p.append(lg,row);
+  b.onclick=()=>{p.style.display=p.style.display=='none'?'block':'none'};
+  ['keydown','keyup','keypress','mousedown','mouseup','click','touchstart','touchend','pointerdown','pointerup','wheel','contextmenu'].forEach(v=>{p.addEventListener(v,stopEv);b.addEventListener(v,stopEv)});
+  D.body.append(b,p);
+}
+const PNJ='<script>('+adminPanel.toString()+')();<\/script>';
 
-// Endereço do jogo normal (o admin pode ficar em outro repositório ou site)
-const GAME='https://cassiano142.github.io/Lagarto-Battle/';
 async function load(){
   const er=document.getElementById('er');
   try{
@@ -51,12 +107,13 @@ async function load(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     let h=await r.text();
     h=h.replace(/localStorage\./g,'__LS.');
-    h=h.replace('function stat(){','function stat(){ST.c=999999;ST.cr=999999;');
+    h=h.replace('function stat(){','function stat(){if(ST.inf){ST.c=999999;ST.cr=999999}');
     h=h.replace(/<title>[\s\S]*?<\/title>/,'<title>Lagarto Battle ADM</title>');
-    const BS='<base href="'+GAME+'">';h=/<head[^>]*>/.test(h)?h.replace(/<head[^>]*>/,m=>m+BS+LSJ):BS+LSJ+h;
+    const BS='<base href="'+GAME+'">';
+    h=/<head[^>]*>/.test(h)?h.replace(/<head[^>]*>/,m=>m+BS+LSJ):BS+LSJ+h;
     h=h.includes('</body>')?h.replace('</body>',PNJ+'</body>'):h+PNJ;
     document.open();document.write(h);document.close();
-  }catch(e){er.textContent='Não consegui carregar o jogo (index.html). Abra pelo site, não pelo arquivo. '+e.message}
+  }catch(e){er.textContent='Não consegui carregar o jogo. Abra pelo site, não pelo arquivo. '+e.message}
 }
 function chk(){const er=document.getElementById('er');if(ch53(document.getElementById('cd').value.trim())!==ADMH){er.textContent='Código incorreto.';return}er.textContent='';load()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw-admin.js').catch(()=>{});
