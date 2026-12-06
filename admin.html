@@ -34,7 +34,7 @@ const ch53=(t,sd=0)=>{let a=0xdeadbeef^sd,b=0x41c6ce57^sd;for(let i=0,c;i<t.leng
 const GAME='https://cassiano142.github.io/Lagarto-Battle/';
 
 // Save separado: o jogo usa localStorage com prefixo "adm_", sem misturar com o jogo normal
-const LSJ="<script>const __LS={getItem:k=>localStorage.getItem('adm_'+k),setItem:(k,v)=>localStorage.setItem('adm_'+k,v)};<\/script>";
+const LSJ="<script>const __LS={getItem:k=>localStorage.getItem('adm_'+k),setItem:(k,v)=>localStorage.setItem('adm_'+k,v),removeItem:k=>localStorage.removeItem('adm_'+k)};<\/script>";
 
 // Console de comandos: esta função é injetada dentro do jogo e roda no mesmo escopo dele
 function adminPanel(){
@@ -58,7 +58,8 @@ function adminPanel(){
     '/rp*500  define pontos de rank',
     '/nivel*25  define nível do Passe (0 a 50)',
     '/reset  zera o progresso do admin',
-    '/help  mostra esta lista'
+    '/help  mostra esta lista',
+    '🚫 Nesta versão: Lagarto Cloud e Multiplayer desativados'
   ].join('\n');
   const num=v=>{const n=Math.floor(+String(v).replace(',','.'));return isFinite(n)?n:NaN};
   const refresh=()=>{try{sv();stat();showName();mkW();dress(P.g,EQ());const d=$('sp').style.display;if(d=='grid'||d=='flex')uR()}catch(e){}};
@@ -84,6 +85,10 @@ function adminPanel(){
       default:return 'Comando não reconhecido: /'+c+'\nDigite /help para ver a lista.';
     }
   };
+  // Visual: Lagarto Cloud e Multiplayer desativados nesta versão
+  try{const st=D.createElement('style');st.textContent='#cl0,#cl1{display:none!important}';D.head.append(st);
+    const c1=D.getElementById('cl1');if(c1){const n=mk('div','color:#fff;font-size:13px;padding:4px 0');n.textContent='🚫 Lagarto Cloud desativado na versão admin (o save de teste não se mistura com contas reais).';c1.after(n)}
+    const mb=D.getElementById('mp');if(mb){mb.textContent='MULTIPLAYER 🚫';mb.style.opacity='.45'}}catch(e){}
   const stopEv=e=>e.stopPropagation();
   const b=mk('button','position:fixed;left:6px;bottom:6px;z-index:99999;width:38px;height:38px;border-radius:50%;opacity:.65;border:2px solid #1a1030;background:#ffd84a;font-size:17px;padding:0');b.textContent='🛠';
   const p=mk('div','position:fixed;left:6px;bottom:50px;z-index:99999;display:none;width:min(380px,72vw);background:#150a2cf5;border:2px solid #ffd84a;border-radius:12px;padding:8px;color:#fff;font:13px sans-serif;box-sizing:border-box');
@@ -100,20 +105,33 @@ function adminPanel(){
 }
 const PNJ='<script>('+adminPanel.toString()+')();<\/script>';
 
+// Aplica as mudanças da versão admin no código do jogo. Se QUALQUER trecho não for
+// encontrado (ex.: o jogo foi atualizado), aborta: assim nada fica ativo sem querer.
+function patchGame(h){
+  const P=(a,b)=>{if(!h.includes(a))throw new Error('trava de segurança: trecho não encontrado ('+a.slice(0,34)+'…)');h=h.replace(a,()=>b)};
+  h=h.replace(/localStorage\./g,'__LS.');
+  P('function stat(){','function stat(){if(ST.inf){ST.c=999999;ST.cr=999999}');
+  // Lagarto Cloud: sem criar conta, sem entrar, sem sincronizar
+  P('async function go(create){',"async function go(create){cn('🚫 Lagarto Cloud desativado na versão admin.');return false;");
+  P('async function lib(){if(FB)return FB;',"async function lib(){throw new Error('cloud desativado');if(FB)return FB;");
+  // Multiplayer: sem lobby, sem criar sala, sem entrar em sala
+  P("(async()=>{try{if(window.claude&&claude.use)RM=await claude.use('room')}catch(e){}if(!RM&&window.Peer)RM=PRM;","(async()=>{");
+  P('async function joinRoom(c,create){',"async function joinRoom(c,create){return mnote('🚫 Multiplayer desativado na versão admin.');");
+  P("$('mp').onclick=()=>{au();snd('click');AM='';","$('mp').onclick=()=>{return;AM='';");
+  h=h.replace(/<title>[\s\S]*?<\/title>/,'<title>Lagarto Battle ADM</title>');
+  const BS='<base href="'+GAME+'">';
+  h=/<head[^>]*>/.test(h)?h.replace(/<head[^>]*>/,m=>m+BS+LSJ):BS+LSJ+h;
+  h=h.includes('</body>')?h.replace('</body>',()=>PNJ+'</body>'):h+PNJ;
+  return h;
+}
 async function load(){
   const er=document.getElementById('er');
   try{
     const r=await fetch(GAME+'index.html',{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    let h=await r.text();
-    h=h.replace(/localStorage\./g,'__LS.');
-    h=h.replace('function stat(){','function stat(){if(ST.inf){ST.c=999999;ST.cr=999999}');
-    h=h.replace(/<title>[\s\S]*?<\/title>/,'<title>Lagarto Battle ADM</title>');
-    const BS='<base href="'+GAME+'">';
-    h=/<head[^>]*>/.test(h)?h.replace(/<head[^>]*>/,m=>m+BS+LSJ):BS+LSJ+h;
-    h=h.includes('</body>')?h.replace('</body>',PNJ+'</body>'):h+PNJ;
+    let h=patchGame(await r.text());
     document.open();document.write(h);document.close();
-  }catch(e){er.textContent='Não consegui carregar o jogo. Abra pelo site, não pelo arquivo. '+e.message}
+  }catch(e){er.textContent='Não abri o jogo. '+e.message+' (abra pelo site, não pelo arquivo)'}
 }
 function chk(){const er=document.getElementById('er');if(ch53(document.getElementById('cd').value.trim())!==ADMH){er.textContent='Código incorreto.';return}er.textContent='';load()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw-admin.js').catch(()=>{});
