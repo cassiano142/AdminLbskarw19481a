@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lagarto Battle ADM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f6bff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+html,body{margin:0;height:100%;background:#150a2c;color:#fff;font-family:sans-serif}
+#lk{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;box-sizing:border-box}
+#lk h1{margin:0;font-size:26px;color:#ffd84a}
+#lk input{width:min(80vw,300px);padding:12px;border-radius:10px;border:3px solid #1a1030;font-size:16px;text-align:center}
+#lk button{padding:12px 28px;border-radius:12px;border:3px solid #1a1030;background:linear-gradient(#ffe45c,#ffb800);color:#1a1030;font:700 16px sans-serif}
+#er{min-height:20px;font-size:14px;color:#ff8a8a}
+</style>
+</head>
+<body>
+<div id="lk">
+<h1>🛠 Lagarto Battle ADM</h1>
+<div style="font-size:14px;opacity:.8">Versão de teste: 🪙 e 💎 infinitos, com save separado do jogo normal.</div>
+<input id="cd" type="password" placeholder="Código de admin" autocomplete="off">
+<button id="go">Entrar</button>
+<div id="er"></div>
+</div>
+<script>
+const ch53=(t,sd=0)=>{let a=0xdeadbeef^sd,b=0x41c6ce57^sd;for(let i=0,c;i<t.length;i++){c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)},ADMH=3852601671801430;
+
+// Save separado: o jogo usa localStorage com prefixo "adm_", sem misturar com o jogo normal
+const LSJ="<script>const __LS={getItem:k=>localStorage.getItem('adm_'+k),setItem:(k,v)=>localStorage.setItem('adm_'+k,v)};<\/script>";
+
+// Botão 🛠 flutuante com as opções de admin
+const PNJ="<script>(function(){try{stat()}catch(e){}"+
+"const b=document.createElement('button');b.textContent='🛠';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;width:38px;height:38px;border-radius:50%;opacity:.6;border:2px solid #1a1030;background:#ffd84a;font-size:17px;padding:0';"+
+"const p=document.createElement('div');p.style.cssText='position:fixed;left:6px;bottom:50px;z-index:99999;display:none;background:#150a2cf2;border:2px solid #ffd84a;border-radius:12px;padding:8px;color:#fff;font:14px sans-serif';"+
+"const mkb=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.style.cssText='display:block;width:100%;margin:4px 0;padding:8px 12px;border-radius:8px;border:2px solid #1a1030;background:#fff;color:#1a1030;font:700 14px sans-serif';x.onclick=fn;return x};"+
+"p.append(mkb('👑 Ligar/desligar VIP',()=>{ST.vip=VIP()?0:Date.now()+3650*864e5;sv();stat();showName();mkW();p.style.display='none'}),"+
+"mkb('🗑 Zerar progresso ADM',()=>{if(confirm('Apagar todo o progresso da versão ADM?')){localStorage.removeItem('adm_lb');localStorage.removeItem('adm_lbn');location.reload()}}));"+
+"b.onclick=()=>{p.style.display=p.style.display=='none'?'block':'none'};document.body.append(b,p)})();<\/script>";
+
+// Endereço do jogo normal (o admin pode ficar em outro repositório ou site)
+const GAME='https://cassiano142.github.io/Lagarto-Battle/';
+async function load(){
+  const er=document.getElementById('er');
+  try{
+    const r=await fetch(GAME+'index.html',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    let h=await r.text();
+    h=h.replace(/localStorage\./g,'__LS.');
+    h=h.replace('function stat(){','function stat(){ST.c=999999;ST.cr=999999;');
+    h=h.replace(/<title>[\s\S]*?<\/title>/,'<title>Lagarto Battle ADM</title>');
+    const BS='<base href="'+GAME+'">';h=/<head[^>]*>/.test(h)?h.replace(/<head[^>]*>/,m=>m+BS+LSJ):BS+LSJ+h;
+    h=h.includes('</body>')?h.replace('</body>',PNJ+'</body>'):h+PNJ;
+    document.open();document.write(h);document.close();
+  }catch(e){er.textContent='Não consegui carregar o jogo (index.html). Abra pelo site, não pelo arquivo. '+e.message}
+}
+function chk(){const er=document.getElementById('er');if(ch53(document.getElementById('cd').value.trim())!==ADMH){er.textContent='Código incorreto.';return}er.textContent='';load()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw-admin.js').catch(()=>{});
+document.getElementById('go').onclick=chk;
+document.getElementById('cd').onkeydown=e=>{if(e.key=='Enter')chk()};
+</script>
+</body>
+</html>
