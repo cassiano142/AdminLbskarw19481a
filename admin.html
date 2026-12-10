@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#150a2c;color:#fff;font-family:sans-se
 <body>
 <div id="lk">
 <h1>🛠 Lagarto Battle ADM</h1>
-<div style="font-size:14px;opacity:.8">Versão de teste com console de comandos e save separado do jogo normal.</div>
+<div style="font-size:14px;opacity:.8">Versão de teste com console de comandos, save separado e acesso antecipado às atualizações.</div>
 <input id="cd" type="password" placeholder="Código de admin" autocomplete="off">
 <button id="go">Entrar</button>
 <div id="er"></div>
@@ -59,6 +59,7 @@ function adminPanel(){
     '/nivel*25  define nível do Passe (0 a 50)',
     '/reset  zera o progresso do admin',
     '/help  mostra esta lista',
+    '🆕 Acesso antecipado: novidades com data de lançamento já aparecem aqui',
     '🚫 Nesta versão: Lagarto Cloud e Multiplayer desativados'
   ].join('\n');
   const num=v=>{const n=Math.floor(+String(v).replace(',','.'));return isFinite(n)?n:NaN};
@@ -110,6 +111,11 @@ const PNJ='<script>('+adminPanel.toString()+')();<\/script>';
 function patchGame(h){
   const P=(a,b)=>{if(!h.includes(a))throw new Error('trava de segurança: trecho não encontrado ('+a.slice(0,34)+'…)');h=h.replace(a,()=>b)};
   h=h.replace(/localStorage\./g,'__LS.');
+  // ACESSO ANTECIPADO: toda trava de data de atualização do jogo vira 0, então as novidades
+  // aparecem sempre, antes do dia do lançamento. Vale para qualquer atualização futura que siga
+  // o padrão do jogo:  const XXX=new Date(2026,11,12,0,0,0).getTime(); /* ... para testar antes, troque por 0 */
+  h=h.replace(/const (\w+)=new Date\(\d+,\d+,\d+(?:,\d+){0,3}\)\.getTime\(\);(\s*\/\*[^*]*?para testar antes, troque por 0)/g,'const $1=0;$2');
+  h=h.replace(/const UPD_DATE=new Date\(\d+,\d+,\d+(?:,\d+){0,3}\);/,'const UPD_DATE=new Date(0);');
   P('function stat(){','function stat(){if(ST.inf){ST.c=999999;ST.cr=999999}');
   // Lagarto Cloud: sem criar conta, sem entrar, sem sincronizar
   P('async function go(create){',"async function go(create){cn('🚫 Lagarto Cloud desativado na versão admin.');return false;");
