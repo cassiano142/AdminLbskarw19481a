@@ -59,7 +59,7 @@ function adminPanel(){
     '/nivel*25  define nível do Passe (0 a 50)',
     '/reset  zera o progresso do admin',
     '/help  mostra esta lista',
-    '🆕 Acesso antecipado: novidades com data de lançamento já aparecem aqui',
+    '🆕 Acesso antecipado: novidades com data de lançamento já aparecem aqui (armas novas, maestrias, 🗡️ Super Sword e os banners)',
     '🚫 Nesta versão: Lagarto Cloud e Multiplayer desativados'
   ].join('\n');
   const num=v=>{const n=Math.floor(+String(v).replace(',','.'));return isFinite(n)?n:NaN};
@@ -115,7 +115,7 @@ function patchGame(h){
   // aparecem sempre, antes do dia do lançamento. Vale para qualquer atualização futura que siga
   // o padrão do jogo:  const XXX=new Date(2026,11,12,0,0,0).getTime(); /* ... para testar antes, troque por 0 */
   h=h.replace(/const (\w+)=new Date\(\d+,\d+,\d+(?:,\d+){0,3}\)\.getTime\(\);(\s*\/\*[^*]*?para testar antes, troque por 0)/g,'const $1=0;$2');
-  h=h.replace(/const UPD_DATE=new Date\(\d+,\d+,\d+(?:,\d+){0,3}\);/,'const UPD_DATE=new Date(0);');
+  h=h.replace(/const (UPD_DATE\d*)=new Date\(\d+,\d+,\d+(?:,\d+){0,3}\);/g,'const $1=new Date(0);');
   P('function stat(){','function stat(){if(ST.inf){ST.c=999999;ST.cr=999999}');
   // Lagarto Cloud: sem criar conta, sem entrar, sem sincronizar
   P('async function go(create){',"async function go(create){cn('🚫 Lagarto Cloud desativado na versão admin.');return false;");
